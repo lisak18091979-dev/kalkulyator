@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Цена бездействия</title>
+<style>
+:root{--rose:#c98b9b;--rose-deep:#a86274;--metal:#6e7378;--steel:#3f4448;--bg:#f4ece9;--card:#fffafb;--gold:#b08d57;}
+*{box-sizing:border-box;font-family:"Segoe UI",Roboto,Arial,sans-serif;}
+body{margin:0;background:var(--bg);color:var(--steel);padding:16px;}
+.wrap{max-width:720px;margin:0 auto;}
+.brand{display:inline-flex;align-items:center;gap:8px;background:var(--rose-deep);color:#fff;padding:6px 14px;border-radius:20px;font-size:.82rem;font-weight:600;margin-bottom:12px;text-decoration:none;}
+h1{color:var(--rose-deep);font-size:1.6rem;margin:0 0 4px;}
+.sub{color:var(--metal);font-size:.9rem;margin-bottom:18px;}
+.row{background:var(--card);border:1px solid #e6d4d8;border-radius:14px;padding:12px 14px;margin-bottom:10px;cursor:pointer;}
+.row.off{opacity:.5;}
+.head{display:flex;align-items:center;gap:10px;}
+.head input[type=checkbox]{width:20px;height:20px;accent-color:var(--rose-deep);cursor:pointer;}
+.title{font-weight:600;flex:1;}
+.tag{font-size:.7rem;padding:2px 8px;border-radius:20px;color:#fff;white-space:nowrap;}
+.cash{background:#c0392b;}.miss{background:var(--gold);}.risk{background:#3a6ea5;}
+.hint{font-size:.78rem;color:var(--metal);margin:6px 0 4px;}
+.formula{font-size:.76rem;color:var(--rose-deep);background:#f7eef0;border-left:3px solid var(--rose-deep);padding:6px 9px;border-radius:6px;margin:4px 0 8px;}
+.fields{display:flex;flex-wrap:wrap;gap:8px;}
+.fields label{font-size:.78rem;color:var(--metal);display:flex;flex-direction:column;gap:3px;}
+.fields input{width:130px;padding:6px;border:1px solid #d9c2c7;border-radius:8px;}
+.common{background:#fff;border:1px solid #e6d4d8;border-radius:14px;padding:12px 14px;margin-bottom:14px;display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;}
+.common label{font-size:.82rem;color:var(--metal);display:flex;flex-direction:column;gap:4px;}
+.common input,.common select,textarea{padding:7px;border:1px solid #d9c2c7;border-radius:8px;font-size:.9rem;}
+textarea{width:100%;min-height:70px;resize:vertical;font-family:inherit;}
+.result{background:var(--rose-deep);color:#fff;border-radius:16px;padding:20px;}
+.total{font-size:2.1rem;font-weight:700;margin:4px 0;}
+.cashline{font-size:.95rem;opacity:.95;}
+.break{font-size:.85rem;margin-top:12px;border-top:1px solid rgba(255,255,255,.3);padding-top:8px;}
+.break div{display:flex;justify-content:space-between;padding:3px 0;gap:10px;}
+.break .pct{opacity:.8;font-size:.78rem;}
+.btns{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;}
+button{color:#fff;border:none;padding:11px 18px;border-radius:12px;font-size:.92rem;font-weight:600;cursor:pointer;transition:.15s;box-shadow:0 2px 6px rgba(120,60,75,.25);}
+.btn-copy{background:linear-gradient(135deg,#c98b9b,#a86274);}
+.btn-mail{background:linear-gradient(135deg,#7c8288,#5a6066);}
+button:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(120,60,75,.3);}
+</style></head><body><div class="wrap">
+<a class="brand" href="https://t.me/zakupshchitsa_ural" target="_blank" rel="noopener">🌹 @zakupshchitsa_ural · Закупщица с Урала</a>
+<h1>Цена бездействия</h1>
+<div class="sub">Считаем только то, что в этой ситуации реально утекает. Лишние статьи — выключайте кликом по карточке.</div>
+<div class="common">
+<label>Срок задержки, дней<input type="number" id="days" value="0" min="0" oninput="calc()"></label>
+<label>Масштаб вывода<select id="scale" onchange="calc()">
+<option value="1">рубли</option><option value="1000">тыс. руб.</option><option value="1000000">млн руб.</option></select></label>
+<label>Название договора / вопроса<input type="text" id="dealname" placeholder="напр. Договор поставки метизов №..." style="width:240px" oninput="calc()"></label>
+</div>
+<div id="rows"></div>
+<label style="font-size:.82rem;color:var(--metal);display:block;margin:6px 0;">Комментарий для согласующих
+<textarea id="comment" placeholder="Что именно ждём, кто согласует, что блокирует оплату/решение..." oninput="calc()"></textarea></label>
+<div class="result"><div>Цена бездействия за весь срок:</div>
+<div class="total" id="total">0 руб.</div>
+<div>За 1 день: <b id="perday">0 руб.</b></div>
+<div class="cashline">Из них реальный отток денег (cash): <b id="cash">0 руб.</b></div>
+<div class="break" id="break"></div>
+<div class="btns"><button class="btn-copy" type="button" onclick="copyRes()">📋 Скопировать</button>
+<button class="btn-mail" type="button" onclick="mailRes()">✉️ Отправить на почту</button></div></div></div>
+<script>
+const items=[
+{id:'shop',t:'Простой цеха',tag:'cash',on:true,perDay:true,
+ hint:'Включать, только если задержка реально останавливает производство.',
+ fo:'ƒ Простой = ставка простоя (руб./час) × часы простоя/день × Дни',
+ f:[{k:'rate',l:'руб./час простоя',v:0},{k:'hrs',l:'часов простоя/день',v:0}],calc:v=>v.rate*v.hrs},
+{id:'fine',t:'Штрафы и пени',tag:'cash',on:true,perDay:true,
+ hint:'Только при наличии санкций в договоре. Самая «чистая» статья.',
+ fo:'ƒ Штрафы = ставка пени (руб./день) × Дни',
+ f:[{k:'pen',l:'руб./день пени',v:0}],calc:v=>v.pen},
+{id:'overtime',t:'Переплата за аврал и сверхурочные',tag:'cash',on:false,perDay:false,
+ hint:'Производство: доплаты, чтобы догнать срок после простоя.',
+ fo:'ƒ Переплата = сумма доплат за наверстывание (разовая, не умножается на Дни)',
+ f:[{k:'sum',l:'руб. доплат',v:0}],calc:v=>v.sum},
+{id:'fot',t:'ФОТ людей на ожидании',tag:'miss',on:false,perDay:true,
+ hint:'Зарплата платится в любом случае, считается только если люди реально заняты ожиданием, а не другой работой.',
+ fo:'ƒ ФОТ = ставка (руб./час) × часы ожидания/день × число людей × Дни',
+ f:[{k:'rate',l:'руб./час ставка',v:0},{k:'hrs',l:'часов/день',v:0},{k:'ppl',l:'чел.',v:0}],calc:v=>v.rate*v.hrs*v.ppl},
+{id:'price',t:'Упущенная скидка / Рост цены у поставщика',tag:'miss',on:false,perDay:false,
+ hint:'Закупки: окно цены закрылось, инфляция/курс. Считаем разницу цен, не всю сделку.',
+ fo:'ƒ Потеря = новая цена − старая цена (разница на весь объём, разовая)',
+ f:[{k:'diff',l:'руб. разница цены',v:0}],calc:v=>v.diff},
+{id:'cap',t:'Стоимость замороженного капитала (alternative / opportunity cost)',tag:'miss',on:false,perDay:true,
+ hint:'Деньги или запасы реально «заморожены» и не приносят дохода. Ставка — стоимость денег для компании (ключевая ставка ЦБ, депозит или WACC).',
+ fo:'ƒ Потеря = Сумма (руб.) × Ставка (% годовых) ÷ 100 × Дни ÷ 365',
+ f:[{k:'sum',l:'руб. сумма',v:0},{k:'rate',l:'% годовых',v:0}],calc:v=>v.sum*(v.rate/100)/365},
+{id:'cash_gap',t:'Стоимость денег в кассовом разрыве (цена покрытия)',tag:'miss',on:false,perDay:true,
+ hint:'Денег на счёте нет, обязательства наступили — разрыв закрывают заёмными средствами. Ставка — стоимость овердрафта/кредита/факторинга, которым закрыли разрыв.',
+ fo:'ƒ Потеря = Сумма разрыва × Ставка покрытия (% годовых) ÷ 100 × Дни ÷ 365',
+ f:[{k:'sum',l:'руб. сумма разрыва',v:0},{k:'rate',l:'% ставка покрытия',v:0}],calc:v=>v.sum*(v.rate/100)/365},
+{id:'client',t:'Срыв срока клиенту (штраф по договору)',tag:'cash',on:false,perDay:false,
+ hint:'Мы знаем, сколько заплатим клиенту за срыв поставки — это прописано в договоре. Зависит от условий конкретного договора.',
+ fo:'ƒ Потеря = сумма штрафных санкций клиенту по договору (разовая)',
+ f:[{k:'sum',l:'руб. штраф по договору',v:0}],calc:v=>v.sum}];
+const tagName={cash:'🟥 живые деньги',miss:'🟨 упущенная выгода',risk:'🟦 оценочный риск'};
+function render(){document.getElementById('rows').innerHTML=items.map(it=>`
+<div class="row ${it.on?'':'off'}" id="row-${it.id}" onclick="rowClick(event,'${it.id}')"><div class="head">
+<input type="checkbox" ${it.on?'checked':''} onclick="event.stopPropagation()" onchange="toggle('${it.id}',this.checked)">
+<span class="title">${it.t}</span><span class="tag ${it.tag}">${tagName[it.tag]}</span></div>
+<div class="hint">${it.hint}</div>
+<div class="formula">${it.fo}</div>
+<div class="fields" onclick="event.stopPropagation()">
+${it.f.map(f=>`<label>${f.l}<input type="number" value="${f.v}" min="0" oninput="setVal('${it.id}','${f.k}',this.value)"></label>`).join('')}
+</div></div>`).join('');calc();}
+function rowClick(e,id){const it=items.find(i=>i.id===id);it.on=!it.on;
+document.querySelector('#row-'+id+' input[type=checkbox]').checked=it.on;
+document.getElementById('row-'+id).classList.toggle('off',!it.on);calc();}
+function toggle(id,on){items.find(i=>i.id===id).on=on;document.getElementById('row-'+id).classList.toggle('off',!on);calc();}
+function setVal(id,k,v){items.find(i=>i.id===id).f.find(f=>f.k===k).v=parseFloat(v)||0;calc();}
+let lastText='';
+function calc(){const d=parseFloat(document.getElementById('days').value)||0;
+const sc=parseFloat(document.getElementById('scale').value)||1;
+const unit=sc==1?'руб.':sc==1000?'тыс. руб.':'млн руб.';
+const fmt=n=>(n/sc).toLocaleString('ru-RU',{maximumFractionDigits:sc==1?0:2})+' '+unit;
+let total=0,perDay=0,cash=0,parts=[];
+items.filter(i=>i.on).forEach(it=>{const v={};it.f.forEach(f=>v[f.k]=f.v);const base=it.calc(v);
+const sum=it.perDay?base*d:base;if(it.perDay)perDay+=base;total+=sum;if(it.tag==='cash')cash+=sum;
+parts.push({t:it.t,sum});});
+let br=parts.length?parts.map(p=>`<div><span>${p.t}</span><span>${fmt(p.sum)} <span class="pct">${total?Math.round(p.sum/total*100):0}%</span></span></div>`).join(''):'<div>Нет включённых статей</div>';
+document.getElementById('total').textContent=fmt(total);
+document.getElementById('perday').textContent=fmt(perDay);
+document.getElementById('cash').textContent=fmt(cash);
+document.getElementById('break').innerHTML=br;
+const name=document.getElementById('dealname').value;
+const com=document.getElementById('comment').value;
+let lines=parts.map(p=>'• '+p.t+': '+fmt(p.sum)).join('\n');
+lastText=(name?'По вопросу: '+name+'\n':'')+`ЦЕНА БЕЗДЕЙСТВИЯ: ${fmt(total)} за ${d} дн. (${fmt(perDay)}/день).\nИз них реальный отток денег: ${fmt(cash)}.\n\nСтатьи:\n${lines||'—'}`+(com?'\n\nКомментарий: '+com:'');}
+function copyRes(){navigator.clipboard.writeText(lastText).then(()=>alert('Скопировано:\n\n'+lastText)).catch(()=>alert(lastText));}
+function mailRes(){const name=document.getElementById('dealname').value;
+location.href='mailto:?subject='+encodeURIComponent('Цена бездействия'+(name?': '+name:''))+'&body='+encodeURIComponent(lastText);}
+render();
+</script></body></html>
